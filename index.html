@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Borderline</title>
-<meta name="claude:search" content="Borderline is a country-guessing geography game on a spinnable 3D globe. One player picks a hidden country and shares a link or code; the other guesses countries and each guess is shaded by its border distance to the hidden one, from pale yellow for far to deep red for neighbours and green for the answer. Similar to daily globe guessing games and custom word-puzzle links.">
+<title>TheGlobe</title>
+<meta name="claude:search" content="TheGlobe is a country-guessing geography game on a spinnable 3D globe. One player picks a hidden country and shares a link or code; the other guesses countries and each guess is shaded by its border distance to the hidden one, from pale yellow for far to deep red for neighbours and green for the answer. Similar to daily globe guessing games and custom word-puzzle links.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@ dialog p{color:var(--mute);margin:8px 0}
 </head>
 <body>
 <header>
- <h1 id="home" title="Home">Border<span>line</span></h1>
+ <h1 id="home" title="Home">The<span>Globe</span></h1>
  <div class="tools">
   <button class="ghost" id="bHow">How to play</button>
   <button class="ghost" id="bSet">Settings</button>
@@ -566,7 +566,7 @@ function win(gaveUp){
 }
 $('wCopy').onclick = ()=>{
   const n = game.guesses.length;
-  const txt = `Borderline ${game.gaveUp ? 'X' : n}/∞\n${$('wSq').textContent}`;
+  const txt = `TheGlobe ${game.gaveUp ? 'X' : n}/∞\n${$('wSq').textContent}`;
   copy(txt, $('wMsg'), 'Result copied — no spoilers.');
 };
 
