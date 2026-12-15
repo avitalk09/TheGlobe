@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borderline</title>
+<meta name="claude:search" content="Borderline is a country-guessing geography game on a spinnable 3D globe. One player picks a hidden country and shares a link or code; the other guesses countries and each guess is shaded by its border distance to the hidden one, from pale yellow for far to deep red for neighbours and green for the answer. Similar to daily globe guessing games and custom word-puzzle links.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a3047;--bg2:#0f3d58;--card:#134a69;--line:#2a6688;--ink:#f3f0e8;--mute:#a9c4d4;--sea:#1f6f98;--land:#ebe5d6;--acc:#ffb547;--ok:#2fae66;--bad:#ff6f59}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--card);border:1px solid var(--line);font-weight:600}
+button:hover{background:#185a7e}
+button.pri{background:var(--acc);color:#1d1404;border-color:var(--acc)}
+button.pri:hover{background:#ffc56e}
+button.ghost{background:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input[type=text]{width:100%;min-height:48px;font-size:16px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:#082638}
+input::placeholder{color:#7fa3b8}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:30px;font-weight:800;letter-spacing:-.5px;margin-right:auto;cursor:pointer}
+header h1 span{color:var(--acc)}
+header .tools{display:flex;gap:8px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0;max-width:1400px;margin:0 auto;min-height:calc(100vh - 66px)}
+#globeWrap{position:relative;min-height:420px;touch-action:none}
+#globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+#globe:active{cursor:grabbing}
+.zoom{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;padding:0;font-size:20px;background:rgba(10,48,71,.85)}
+aside{padding:20px 18px 32px;display:flex;flex-direction:column;gap:16px;border-left:1px solid var(--line);background:var(--bg2)}
+.lede{color:var(--mute);margin:0}
+.from{font-size:14px;color:var(--mute)}
+.from b{color:var(--ink)}
+.ac{position:relative}
+.sug{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:#0b2c40;border:1px solid var(--line);border-radius:10px;list-style:none;padding:4px;margin:4px 0 0;z-index:5;max-height:300px;overflow:auto}
+.sug li{padding:10px 12px;border-radius:8px;cursor:pointer}
+.sug li.on,.sug li:hover{background:var(--card)}
+.sug li.used{color:#6f8fa3;text-decoration:line-through}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input{flex:1 1 200px}
+.msg{min-height:22px;font-size:14px;color:var(--acc);margin:0}
+.closest{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.closest small{color:var(--mute);font-size:14px}
+.closest strong{font-family:Outfit,sans-serif;font-size:30px}
+.listhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.listhead h3{font-size:18px}
+.listhead button{min-height:36px;font-size:14px}
+ol.guesses{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ol.guesses li{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:#0b3550;cursor:pointer}
+ol.guesses li:hover{background:var(--card)}
+.sw{width:18px;height:18px;border-radius:5px;flex:none;border:1px solid rgba(0,0,0,.25)}
+ol.guesses .n{color:var(--mute);font-size:13px;width:22px}
+ol.guesses .nm{flex:1}
+ol.guesses .d{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.empty{color:var(--mute);font-size:15px}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.legend i{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,#fdf0c4,#fbc46a,#f2783b,#c8261c,#6e0710)}
+.cards{display:grid;gap:12px}
+.card{padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:22px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.out{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:10px;background:#082638;border:1px dashed var(--line)}
+.out code{font-size:14px;overflow-wrap:anywhere;color:var(--acc)}
+.big{font-family:Outfit,sans-serif;font-size:28px;letter-spacing:2px;color:var(--acc)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg2);color:var(--ink);padding:22px;width:min(440px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(2,14,22,.6)}
+dialog h2{font-size:26px;margin-bottom:10px}
+dialog p{color:var(--mute);margin:8px 0}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tg span small{display:block;color:var(--mute);font-size:13px}
+.sw2{appearance:none;width:52px;height:30px;border-radius:15px;background:#08283b;border:1px solid var(--line);position:relative;cursor:pointer;flex:none;margin:0}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--mute);transition:.15s}
+.sw2:checked{background:var(--acc);border-color:var(--acc)}
+.sw2:checked::after{left:25px;background:#1d1404}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-height:38px;background:transparent}
+.seg button.on{background:var(--acc);color:#1d1404}
+.dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+.squares{font-size:20px;letter-spacing:2px;overflow-wrap:anywhere}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.hide{display:none!important}
+@media(max-width:860px){
+ main{grid-template-columns:minmax(0,1fr);min-height:0}
+ #globeWrap{height:min(62vh,520px);min-height:320px}
+ aside{border-left:0;border-top:1px solid var(--line)}
+ header h1{font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1 id="home" title="Home">Border<span>line</span></h1>
+ <div class="tools">
+  <button class="ghost" id="bHow">How to play</button>
+  <button class="ghost" id="bSet">Settings</button>
+  <button id="bCreate">Create puzzle</button>
+ </div>
+</header>
+<main>
+ <section id="globeWrap" aria-label="Globe. Drag to spin, scroll or pinch to zoom.">
+  <canvas id="globe"></canvas>
+  <div id="loading">Loading the world…</div>
+  <div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div>
+ </section>
+ <aside>
+  <!-- HOME -->
+  <div id="vHome" class="cards">
+   <div>
+    <h2 style="font-size:40px">Find the hidden country</h2>
+    <p class="lede" style="margin-top:10px">Someone picks a country. You guess countries; each one lights up by how close its border is to the hidden one. Neighbours glow deep red.</p>
+   </div>
+   <div class="card">
+    <h2>Make a puzzle for a friend</h2>
+    <p>Choose the secret country, get a link and a code to send.</p>
+    <button class="pri" id="hCreate">Create a puzzle</button>
+   </div>
+   <div class="card">
+    <h2>Got a code?</h2>
+    <div class="row"><input type="text" id="codeIn" placeholder="e.g. 4k2p9" autocomplete="off" spellcheck="false" aria-label="Puzzle code"><button id="codeGo">Play</button></div>
+    <p class="msg" id="codeMsg"></p>
+   </div>
+   <div class="card">
+    <h2>Practice</h2>
+    <p>A random country, just for you.</p>
+    <button id="hRandom">Play a random country</button>
+   </div>
+  </div>
+
+  <!-- CREATE -->
+  <div id="vCreate" class="cards hide">
+   <div>
+    <h2 style="font-size:34px">Create a puzzle</h2>
+    <p class="lede" style="margin-top:8px">Pick the secret country. Your friend won't see it in the link.</p>
+   </div>
+   <div class="ac">
+    <input type="text" id="cIn" placeholder="Secret country…" autocomplete="off" spellcheck="false" aria-label="Secret country">
+    <ul class="sug hide" id="cSug" role="listbox"></ul>
+   </div>
+   <div class="row"><button id="cRandom" class="ghost">Surprise me</button><span id="cPicked" class="from"></span></div>
+   <input type="text" id="cName" placeholder="Your name (optional)" maxlength="20" autocomplete="off" aria-label="Your name">
+   <button class="pri" id="cMake">Make the link</button>
+   <div id="cOut" class="out hide">
+    <div class="from">Puzzle code</div>
+    <div class="big" id="cCode"></div>
+    <div class="from">Link</div>
+    <code id="cLink"></code>
+    <div class="row"><button class="pri" id="cCopy">Copy link</button><button id="cCopyCode">Copy code</button></div>
+    <p class="msg" id="cMsg"></p>
+   </div>
+  </div>
+
+  <!-- PLAY -->
+  <div id="vPlay" class="cards hide" style="gap:14px">
+   <div>
+    <h2 style="font-size:32px">Which country is it?</h2>
+    <p class="from" id="pFrom" style="margin-top:6px"></p>
+   </div>
+   <div class="ac">
+    <input type="text" id="gIn" placeholder="Type a country…" autocomplete="off" spellcheck="false" aria-label="Guess a country">
+    <ul class="sug hide" id="gSug" role="listbox"></ul>
+   </div>
+   <p class="msg" id="gMsg"></p>
+   <div class="closest"><small>Closest border</small><strong id="pClosest">—</strong></div>
+   <div class="legend"><span>far</span><i></i><span>touching</span></div>
+   <div class="listhead"><h3 id="pCount">Guesses</h3><button id="pSort">Sort: order guessed</button></div>
+   <ol class="guesses" id="pList"></ol>
+   <div class="row" style="justify-content:space-between"><button class="ghost" id="pGive">Give up</button><button class="ghost" id="pNew">Make my own puzzle</button></div>
+  </div>
+ </aside>
+</main>
+
+<dialog id="dSet">
+ <h2>Settings</h2>
+ <label class="tg"><span>Distance on every guess<small>Show each country's distance, not just the closest</small></span><input type="checkbox" class="sw2" id="sDist"></label>
+ <label class="tg"><span>Names on the globe<small>Label the countries you guessed</small></span><input type="checkbox" class="sw2" id="sLabels"></label>
+ <div class="tg"><span>Units</span><div class="seg"><button id="uKm">km</button><button id="uMi">miles</button></div></div>
+ <div class="dlgbtns"><button class="pri" data-close>Done</button></div>
+</dialog>
+
+<dialog id="dHow">
+ <h2>How to play</h2>
+ <p>There's a hidden country. Guess any country and it is coloured by how close its border is to the hidden one: pale yellow is far, deep red means it touches. The hidden country turns green.</p>
+ <p>The box shows the closest border you've found so far. A guess farther away than your best doesn't change it.</p>
+ <p>Drag to spin the globe, scroll or pinch to zoom. Use the sort button to list guesses by order or by closeness.</p>
+ <p>Only independent countries (UN members, plus Vatican and Palestine) can be guessed. Territories like Greenland or Puerto Rico appear on the map but aren't guessable.</p>
+ <p>To challenge a friend, press Create puzzle, pick a country and send them the link or the code.</p>
+ <div class="dlgbtns"><button class="pri" data-close>Got it</button></div>
+</dialog>
+
+<dialog id="dWin">
+ <h2 id="wTitle">Found it!</h2>
+ <p id="wText"></p>
+ <div class="squares" id="wSq"></div>
+ <p class="msg" id="wMsg"></p>
+ <div class="dlgbtns"><button id="wCopy">Copy result</button><button class="pri" id="wMake">Make a puzzle</button><button class="ghost" data-close>Close</button></div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const SHARE_BASE = 'https://claude.ai/artifact/VcdC1mCW8LT394KD6wjy3d';
+const R = 6371, KM_MI = 0.621371;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('bl.'+k); return v==null ? d : JSON.parse(v) }catch(e){ return d } },
+  set(k, v){ try{ localStorage.setItem('bl.'+k, JSON.stringify(v)) }catch(e){} }
+};
+const settings = Object.assign({dist:false, labels:true, units:'km', sort:'order'}, store.get('settings', {}));
+
+let feats = [], names = [], neigh = [], pts = [], byNorm = new Map();
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
+const ALIAS = {
+  'usa':'United States','us':'United States','america':'United States','unitedstatesofamerica':'United States',
+  'uk':'United Kingdom','britain':'United Kingdom','greatbritain':'United Kingdom','england':'United Kingdom','scotland':'United Kingdom','wales':'United Kingdom',
+  'drc':'DR Congo','democraticrepublicofthecongo':'DR Congo','congokinshasa':'DR Congo','zaire':'DR Congo',
+  'congobrazzaville':'Republic of the Congo','congo':'Republic of the Congo',
+  'ivorycoast':"Côte d'Ivoire",'czechrepublic':'Czechia','swaziland':'Eswatini','macedonia':'North Macedonia',
+  'burma':'Myanmar','easttimor':'Timor-Leste','vaticancity':'Vatican','holysee':'Vatican','holland':'Netherlands',
+  'uae':'United Arab Emirates','car':'Central African Republic','bosnia':'Bosnia and Herzegovina',
+  'capeverde':'Cabo Verde','southkorea':'South Korea','korea':'South Korea','northkorea':'North Korea',
+  'turkiye':'Turkey','persia':'Iran','saotome':'São Tomé and Príncipe','faeroeislands':'Faroe Islands',
+  'falklands':'Falkland Islands','malvinas':'Falkland Islands','stlucia':'Saint Lucia','stkittsandnevis':'Saint Kitts and Nevis',
+  'stvincentandthegrenadines':'Saint Vincent and the Grenadines','png':'Papua New Guinea','drcongo':'DR Congo',
+  'micronesiafederatedstatesof':'Micronesia','fsm':'Micronesia','palestinianterritories':'Palestine','westbank':'Palestine','gaza':'Palestine',
+  'russianfederation':'Russia','laopdr':'Laos','syrianarabrepublic':'Syria','vietnam':'Vietnam','viet nam':'Vietnam'
+};
+
+/* ---------- hidden country codes ---------- */
+const MUL = 7349, OFF = 104729;
+const encode = i => ((i+1)*MUL + OFF).toString(36).split('').reverse().join('');
+function decode(c){
+  c = String(c||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!c) return -1;
+  const v = parseInt(c.split('').reverse().join(''), 36) - OFF;
+  if(!(v > 0) || v % MUL) return -1;
+  const i = v/MUL - 1;
+  return i < feats.length && feats[i].ok ? i : -1;
+}
+const hexName = s => Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padStart(2,'0')).join('');
+function unhexName(h){ try{ const b = new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16))); return new TextDecoder().decode(b).slice(0,20) }catch(e){ return '' } }
+
+/* ---------- distance ---------- */
+function buildPts(f){
+  const out = [];
+  const g = f.geometry; if(!g) return new Float64Array(0);
+  const polys = g.type==='Polygon' ? [g.coordinates] : g.coordinates;
+  for(const p of polys) for(const ring of p) for(const [lo,la] of ring){
+    const a = lo*Math.PI/180, b = la*Math.PI/180, cb = Math.cos(b);
+    out.push(cb*Math.cos(a), cb*Math.sin(a), Math.sin(b));
+  }
+  const n = out.length/3, cap = 3500;
+  if(n <= cap) return Float64Array.from(out);
+  const step = n/cap, s = new Float64Array(cap*3);
+  for(let k=0;k<cap;k++){ const j = Math.floor(k*step)*3; s[k*3]=out[j]; s[k*3+1]=out[j+1]; s[k*3+2]=out[j+2] }
+  return s;
+}
+const dcache = new Map();
+function distKm(a, b){
+  if(a===b || neigh[a].includes(b)) return 0;
+  const key = a<b ? a+'_'+b : b+'_'+a;
+  if(dcache.has(key)) return dcache.get(key);
+  const A = pts[a], B = pts[b]; let best = -2;
+  for(let i=0;i<A.length;i+=3){
+    const x=A[i], y=A[i+1], z=A[i+2];
+    for(let j=0;j<B.length;j+=3){ const d = x*B[j]+y*B[j+1]+z*B[j+2]; if(d>best) best=d }
+  }
+  const km = Math.round(Math.acos(Math.min(1,best))*R);
+  dcache.set(key, km); return km;
+}
+const fmt = km => settings.units==='mi' ? Math.round(km*KM_MI).toLocaleString()+' mi' : km.toLocaleString()+' km';
+
+/* ---------- colours ---------- */
+const ramp = d3.interpolateRgbBasis(['#6e0710','#c8261c','#f2783b','#fbc46a','#fdf0c4']);
+const heat = km => ramp(Math.pow(Math.min(km, 13000)/13000, 0.55));
+const GREEN = '#2fae66', LAND = '#ebe5d6', SEA = '#1f6f98';
+
+/* ---------- state ---------- */
+let mode = 'home';          // home | create | play
+let game = null;            // {code, target, from, guesses:[{i,km}], done, gaveUp}
+let createPick = -1;
+
+/* ---------- globe ---------- */
+const canvas = $('globe'), ctx = canvas.getContext('2d');
+const proj = d3.geoOrthographic().clipAngle(90).precision(0.6);
+const path = d3.geoPath(proj, ctx);
+const grat = d3.geoGraticule10();
+let W=0, H=0, base=1, zoomK=1, rot=[-10,-25,0], anim=null, idle=true;
+function size(){
+  const r = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio||1;
+  W = r.width; H = r.height;
+  canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  base = Math.min(W,H)/2 - 14;
+  draw();
+}
+const sizeObs = new ResizeObserver(size);
+sizeObs.observe(canvas);
+
+function colorOf(i){
+  if(mode==='create') return i===createPick ? GREEN : null;
+  if(!game) return null;
+  if(game.gaveUp && i===game.target) return GREEN;
+  const g = game.guesses.find(x=>x.i===i);
+  if(!g) return null;
+  return g.i===game.target ? GREEN : heat(g.km);
+}
+function draw(){
+  if(!W) return;
+  proj.translate([W/2,H/2]).scale(base*zoomK).rotate(rot);
+  ctx.clearRect(0,0,W,H);
+  const sc = base*zoomK;
+  // glow
+  const gr = ctx.createRadialGradient(W/2,H/2,sc*0.9,W/2,H/2,sc*1.12);
+  gr.addColorStop(0,'rgba(120,200,240,.25)'); gr.addColorStop(1,'rgba(120,200,240,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(W/2,H/2,sc*1.12,0,7); ctx.fill();
+  ctx.beginPath(); path({type:'Sphere'}); ctx.fillStyle = SEA; ctx.fill();
+  ctx.beginPath(); path(grat); ctx.strokeStyle='rgba(255,255,255,.08)'; ctx.lineWidth=.7; ctx.stroke();
+  if(!feats.length) return;
+  ctx.beginPath(); for(const f of feats) path(f); ctx.fillStyle = LAND; ctx.fill();
+  const colored = [];
+  feats.forEach((f,i)=>{ const c = colorOf(i); if(c) colored.push([i,c]) });
+  for(const [i,c] of colored){ ctx.beginPath(); path(feats[i]); ctx.fillStyle=c; ctx.fill() }
+  ctx.beginPath(); for(const f of feats) path(f); ctx.strokeStyle='rgba(40,60,70,.45)'; ctx.lineWidth=.5; ctx.stroke();
+  // small country markers + labels
+  const center = [-rot[0], -rot[1]];
+  ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign='center';
+  for(const [i,c] of colored){
+    const cen = feats[i].cen;
+    if(d3.geoDistance(cen, center) > Math.PI/2 - 0.05) continue;
+    const p = proj(cen); if(!p) continue;
+    if(feats[i].small){
+      ctx.beginPath(); ctx.arc(p[0],p[1],6,0,7); ctx.fillStyle=c; ctx.fill();
+      ctx.lineWidth=1.5; ctx.strokeStyle='#0a3047'; ctx.stroke();
+    }
+    if(settings.labels && mode==='play'){
+      let t = names[i];
+      if(settings.dist && game){ const g = game.guesses.find(x=>x.i===i); if(g) t += ' · '+fmt(g.km) }
+      const y = p[1] + (feats[i].small ? -11 : 4);
+      ctx.lineWidth=3; ctx.strokeStyle='rgba(8,30,44,.85)'; ctx.strokeText(t,p[0],y);
+      ctx.fillStyle='#fff'; ctx.fillText(t,p[0],y);
+    }
+  }
+  ctx.beginPath(); path({type:'Sphere'}); ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1; ctx.stroke();
+}
+let raf = 0; const redraw = () => { if(!raf) raf = requestAnimationFrame(()=>{ raf=0; draw() }) };
+
+// drag + zoom via d3.zoom
+let prevT = d3.zoomIdentity;
+const zoomer = d3.zoom().scaleExtent([0.8, 12])
+  .on('start', ()=>{ idle=false; stopAnim() })
+  .on('zoom', e => {
+    const t = e.transform;
+    zoomK = t.k;
+    if(t.k === prevT.k){
+      const s = 70/(base*zoomK);
+      rot[0] += (t.x-prevT.x)*s;
+      rot[1] = Math.max(-89, Math.min(89, rot[1] - (t.y-prevT.y)*s));
+    }
+    prevT = t; redraw();
+  });
+d3.select(canvas).call(zoomer).on('dblclick.zoom', null);
+$('zIn').onclick = ()=> d3.select(canvas).transition().duration(250).call(zoomer.scaleBy, 1.6);
+$('zOut').onclick = ()=> d3.select(canvas).transition().duration(250).call(zoomer.scaleBy, 1/1.6);
+
+function stopAnim(){ if(anim){ anim.stop(); anim=null } }
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flyTo(i){
+  idle = false; stopAnim();
+  const c = feats[i].cen, target = [-c[0], Math.max(-70,Math.min(70,-c[1])), 0];
+  if(reduce){ rot = target; redraw(); return }
+  const from = rot.slice();
+  let dl = target[0]-from[0]; dl = ((dl+540)%360)-180;
+  const to = [from[0]+dl, target[1], 0];
+  const ip = d3.interpolate(from, to);
+  anim = d3.timer(el => {
+    const t = Math.min(1, el/800), e = d3.easeCubicInOut(t);
+    rot = ip(e); draw();
+    if(t>=1) stopAnim();
+  });
+}
+// slow spin on the home screen
+d3.timer(()=>{ if(idle && mode==='home' && !reduce && feats.length){ rot[0] += 0.08; draw() } });
+
+/* ---------- autocomplete ---------- */
+function search(q){
+  const n = norm(q); if(!n) return [];
+  const hit = new Map();
+  const aliasT = ALIAS[n] ? names.indexOf(ALIAS[n]) : -1;
+  if(aliasT>=0) hit.set(aliasT, 0);
+  names.forEach((nm,i)=>{
+    if(!feats[i].ok) return;
+    const k = feats[i].norm;
+    if(k===n) hit.set(i, Math.min(hit.get(i)??9, 0));
+    else if(k.startsWith(n)) hit.set(i, Math.min(hit.get(i)??9, 1));
+    else if(nm.toLowerCase().split(/[\s-]+/).some(w=>norm(w).startsWith(n))) hit.set(i, Math.min(hit.get(i)??9, 2));
+    else if(n.length>2 && k.includes(n)) hit.set(i, Math.min(hit.get(i)??9, 3));
+  });
+  for(const [a,t] of Object.entries(ALIAS)) if(a.startsWith(n) && n.length>=2){ const i=names.indexOf(t); if(i>=0 && !hit.has(i)) hit.set(i,2) }
+  return [...hit.entries()].sort((a,b)=>a[1]-b[1]||names[a[0]].localeCompare(names[b[0]])).slice(0,8).map(x=>x[0]);
+}
+function autocomplete(input, list, onPick, isUsed){
+  let items = [], on = 0;
+  const render = () => {
+    if(!items.length){ list.classList.add('hide'); return }
+    list.innerHTML = items.map((i,k)=>`<li role="option" data-i="${i}" class="${k===on?'on':''} ${isUsed&&isUsed(i)?'used':''}"></li>`).join('');
+    [...list.children].forEach((li,k)=>{ li.textContent = names[items[k]] });
+    list.classList.remove('hide');
+  };
+  input.addEventListener('input', ()=>{ items = search(input.value); on = 0; render() });
+  input.addEventListener('keydown', e=>{
+    if(e.key==='ArrowDown'){ e.preventDefault(); on = Math.min(on+1, items.length-1); render() }
+    else if(e.key==='ArrowUp'){ e.preventDefault(); on = Math.max(on-1,0); render() }
+    else if(e.key==='Escape'){ items=[]; render() }
+    else if(e.key==='Enter'){
+      e.preventDefault();
+      if(items.length){ const i = items[on]; items=[]; render(); onPick(i) }
+      else if(input.value.trim()) onPick(-1);
+    }
+  });
+  list.addEventListener('mousedown', e=>{
+    const li = e.target.closest('li'); if(!li) return;
+    e.preventDefault(); items=[]; render(); onPick(+li.dataset.i);
+  });
+  input.addEventListener('blur', ()=> setTimeout(()=>{ items=[]; render() }, 120));
+}
+
+/* ---------- views ---------- */
+function show(m){
+  mode = m;
+  $('vHome').classList.toggle('hide', m!=='home');
+  $('vCreate').classList.toggle('hide', m!=='create');
+  $('vPlay').classList.toggle('hide', m!=='play');
+  redraw();
+}
+function goHome(){ if(location.hash) history.replaceState(null,'',location.pathname+location.search); game=null; idle=true; show('home') }
+$('home').onclick = goHome;
+
+// create
+function openCreate(){
+  createPick = -1; $('cIn').value=''; $('cPicked').textContent=''; $('cOut').classList.add('hide');
+  $('cName').value = store.get('myname','');
+  game = null; show('create'); setTimeout(()=>$('cIn').focus(), 50);
+}
+function pickCreate(i){
+  if(i<0){ $('cPicked').textContent = 'Not on the list. Only independent countries can be picked.'; return }
+  createPick = i; $('cIn').value = names[i]; $('cPicked').textContent = '';
+  $('cOut').classList.add('hide'); flyTo(i); redraw();
+}
+autocomplete($('cIn'), $('cSug'), pickCreate);
+$('cRandom').onclick = ()=>{ const i = randomTarget(); createPick=i; $('cIn').value=''; $('cPicked').innerHTML='Picked a secret one. <b>Not telling.</b>'; $('cOut').classList.add('hide'); redraw() };
+function linkFor(code, from){
+  const h = 'g-'+code + (from ? '-'+hexName(from) : '');
+  const baseUrl = SHARE_BASE || (location.href.split('#')[0]);
+  return baseUrl + '#' + h;
+}
+$('cMake').onclick = ()=>{
+  if(createPick<0){ $('cPicked').textContent = 'Pick a country first.'; $('cIn').focus(); return }
+  const from = $('cName').value.trim().slice(0,20); store.set('myname', from);
+  const code = encode(createPick);
+  $('cCode').textContent = code;
+  $('cLink').textContent = linkFor(code, from);
+  $('cOut').classList.remove('hide'); $('cMsg').textContent='';
+};
+async function copy(text, msgEl, ok){
+  try{ await navigator.clipboard.writeText(text); msgEl.textContent = ok }
+  catch(e){ msgEl.textContent = 'Copy blocked here. Select the text and copy it by hand.' }
+}
+$('cCopy').onclick = ()=> copy($('cLink').textContent, $('cMsg'), 'Link copied. Send it to a friend!');
+$('cCopyCode').onclick = ()=> copy($('cCode').textContent, $('cMsg'), 'Code copied.');
+$('bCreate').onclick = openCreate; $('hCreate').onclick = openCreate; $('pNew').onclick = openCreate;
+$('wMake').onclick = ()=>{ $('dWin').close(); openCreate() };
+
+// home
+function randomTarget(){
+  const pool = names.map((_,i)=>i).filter(i=>feats[i].ok && feats[i].area > 2e-5);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+$('hRandom').onclick = ()=> startGame(encode(randomTarget()), '', true);
+const tryCode = ()=>{
+  const raw = $('codeIn').value.trim();
+  const m = raw.match(/#?g-([a-z0-9]+)(?:-([0-9a-f]+))?/i);
+  const code = m ? m[1] : raw;
+  if(decode(code) < 0){ $('codeMsg').textContent = "That code doesn't match a puzzle."; return }
+  $('codeMsg').textContent=''; startGame(code, m&&m[2] ? unhexName(m[2]) : '');
+};
+$('codeGo').onclick = tryCode;
+$('codeIn').addEventListener('keydown', e=>{ if(e.key==='Enter') tryCode() });
+
+// play
+function startGame(code, from, practice){
+  const t = decode(code); if(t<0){ goHome(); return }
+  const saved = practice ? null : store.get('game.'+code, null);
+  game = {code, target:t, from, practice:!!practice, guesses:[], done:false, gaveUp:false};
+  if(saved && Array.isArray(saved.g)){
+    game.guesses = saved.g.filter(i=>i>=0 && i<feats.length && feats[i].ok).map(i=>({i, km:distKm(i,t)}));
+    game.gaveUp = !!saved.gu; game.done = game.gaveUp || game.guesses.some(g=>g.i===t);
+  }
+  if(!practice){ const h = '#g-'+code+(from?'-'+hexName(from):''); if(location.hash!==h) history.replaceState(null,'',h) }
+  else if(location.hash) history.replaceState(null,'',location.pathname+location.search);
+  $('pFrom').innerHTML = practice ? 'Practice round' : (from ? 'A puzzle from <b></b>' : 'Custom puzzle · code <b></b>');
+  const b = $('pFrom').querySelector('b'); if(b) b.textContent = from || code;
+  $('gMsg').textContent=''; $('gIn').value='';
+  idle = false; show('play'); renderPlay();
+  if(game.guesses.length){ const best = [...game.guesses].sort((a,b)=>a.km-b.km)[0]; flyTo(game.done?game.target:best.i) }
+  if(!game.done) setTimeout(()=>$('gIn').focus(), 50);
+}
+function save(){ if(game && !game.practice) store.set('game.'+game.code, {g:game.guesses.map(x=>x.i), gu:game.gaveUp}) }
+function guess(i){
+  if(!game || game.done) return;
+  const msg = $('gMsg');
+  if(i<0){ const v = norm($('gIn').value), j = names.findIndex(n=>norm(n)===v); msg.textContent = j>=0 ? names[j]+" isn't an independent country, so it can't be the answer." : 'Not a country on the list. Pick one from the suggestions.'; return }
+  if(game.guesses.some(g=>g.i===i)){ msg.textContent = names[i]+' is already guessed.'; $('gIn').value=''; return }
+  const km = distKm(i, game.target);
+  game.guesses.push({i, km});
+  $('gIn').value=''; msg.textContent = '';
+  if(i===game.target){ game.done = true; save(); renderPlay(); flyTo(i); setTimeout(()=>win(false), 900); return }
+  if(km===0) msg.textContent = names[i]+' touches it!';
+  save(); renderPlay(); flyTo(i);
+}
+autocomplete($('gIn'), $('gSug'), guess, i=> game && game.guesses.some(g=>g.i===i));
+function renderPlay(){
+  const gs = game.guesses, t = game.target;
+  const wrong = gs.filter(g=>g.i!==t);
+  const best = gs.length ? Math.min(...gs.map(g=>g.km)) : null;
+  $('pClosest').textContent = game.done ? (game.gaveUp ? names[t] : 'Found it') : (best==null ? '—' : fmt(best));
+  $('pCount').textContent = gs.length ? `Guesses · ${gs.length}` : 'Guesses';
+  $('pSort').textContent = settings.sort==='order' ? 'Sort: order guessed' : 'Sort: closest first';
+  const list = gs.map((g,k)=>({...g, n:k+1}));
+  if(settings.sort==='near') list.sort((a,b)=>(a.i===t?-1:b.i===t?1:a.km-b.km));
+  else list.reverse();
+  const el = $('pList');
+  if(!list.length){ el.innerHTML = '<li class="empty" style="background:none;cursor:default">No guesses yet. Start anywhere — try a big country.</li>'; }
+  else el.innerHTML = list.map(g=>{
+    const col = g.i===t ? GREEN : heat(g.km);
+    const d = g.i===t ? 'found' : (settings.dist ? fmt(g.km) : '');
+    return `<li data-i="${g.i}"><span class="n">${g.n}</span><span class="sw" style="background:${col}"></span><span class="nm"></span><span class="d">${d}</span></li>`;
+  }).join('');
+  [...el.querySelectorAll('li[data-i]')].forEach(li=>{ li.querySelector('.nm').textContent = names[+li.dataset.i] });
+  $('gIn').disabled = game.done; $('gIn').placeholder = game.done ? 'Round over' : 'Type a country…';
+  $('pGive').classList.toggle('hide', game.done);
+  redraw();
+}
+$('pList').addEventListener('click', e=>{ const li = e.target.closest('li[data-i]'); if(li) flyTo(+li.dataset.i) });
+$('pSort').onclick = ()=>{ settings.sort = settings.sort==='order' ? 'near' : 'order'; store.set('settings', settings); renderPlay() };
+$('pGive').onclick = ()=>{
+  if(!game || game.done) return;
+  if($('pGive').dataset.sure!=='1'){ $('pGive').dataset.sure='1'; $('pGive').textContent='Sure? Tap again'; setTimeout(()=>{ $('pGive').dataset.sure=''; $('pGive').textContent='Give up' }, 3000); return }
+  $('pGive').dataset.sure=''; $('pGive').textContent='Give up';
+  game.gaveUp = true; game.done = true; save(); renderPlay(); flyTo(game.target); setTimeout(()=>win(true), 900);
+};
+const sq = km => km===0 ? '🟥' : km<1000 ? '🟧' : km<3000 ? '🟨' : '⬜';
+function win(gaveUp){
+  const n = game.guesses.length, t = game.target;
+  $('wTitle').textContent = gaveUp ? 'It was '+names[t] : 'Found it!';
+  $('wText').textContent = gaveUp ? `You made ${n} guess${n===1?'':'es'} before revealing it.` : `${names[t]} in ${n} guess${n===1?'':'es'}.`;
+  $('wSq').textContent = game.guesses.map(g=>g.i===t?'🟩':sq(g.km)).join('');
+  $('wMsg').textContent = '';
+  $('dWin').showModal();
+}
+$('wCopy').onclick = ()=>{
+  const n = game.guesses.length;
+  const txt = `Borderline ${game.gaveUp ? 'X' : n}/∞\n${$('wSq').textContent}`;
+  copy(txt, $('wMsg'), 'Result copied — no spoilers.');
+};
+
+// settings + dialogs
+function syncSettings(){
+  $('sDist').checked = settings.dist; $('sLabels').checked = settings.labels;
+  $('uKm').classList.toggle('on', settings.units==='km'); $('uMi').classList.toggle('on', settings.units==='mi');
+}
+const applySet = ()=>{ store.set('settings', settings); syncSettings(); if(game) renderPlay(); else redraw() };
+$('sDist').onchange = e=>{ settings.dist = e.target.checked; applySet() };
+$('sLabels').onchange = e=>{ settings.labels = e.target.checked; applySet() };
+$('uKm').onclick = ()=>{ settings.units='km'; applySet() };
+$('uMi').onclick = ()=>{ settings.units='mi'; applySet() };
+$('bSet').onclick = ()=>{ syncSettings(); $('dSet').showModal() };
+$('bHow').onclick = ()=> $('dHow').showModal();
+document.querySelectorAll('[data-close]').forEach(b=> b.onclick = ()=> b.closest('dialog').close());
+document.querySelectorAll('dialog').forEach(d=> d.addEventListener('click', e=>{ if(e.target===d) d.close() }));
+
+function route(){
+  const m = location.hash.match(/^#g-([a-z0-9]+)(?:-([0-9a-f]+))?$/i);
+  if(m && decode(m[1])>=0){ if(!game || game.code!==m[1]) startGame(m[1].toLowerCase(), m[2]?unhexName(m[2]):'') }
+  else if(mode!=='create') goHome();
+}
+window.addEventListener('hashchange', route);
+
+/* ---------- load ---------- */
+(async ()=>{
+  try{
+    const res = await fetch('countries.json');
+    if(!res.ok) throw new Error(res.status);
+    const topo = await res.json();
+    const geoms = topo.objects.countries.geometries;
+    feats = topojson.feature(topo, topo.objects.countries).features;
+    neigh = topojson.neighbors(geoms);
+    names = feats.map(f=>f.properties.name);
+    feats.forEach((f,i)=>{
+      f.ok = !!f.properties.c; f.norm = norm(names[i]); f.area = d3.geoArea(f); f.small = f.area < 6e-5;
+      // centroid of the largest polygon, so France sits in France, not the Atlantic
+      let cg = f;
+      if(f.geometry.type==='MultiPolygon'){
+        let best=-1; for(const p of f.geometry.coordinates){ const g={type:'Polygon',coordinates:p}, a=d3.geoArea(g); if(a>best){best=a; cg=g} }
+      }
+      f.cen = d3.geoCentroid(cg);
+      pts[i] = buildPts(f);
+    });
+    $('loading').remove();
+    syncSettings(); route(); size();
+    if(!store.get('seenHow', false) && mode==='play'){ store.set('seenHow', true); $('dHow').showModal() }
+  }catch(e){
+    $('loading').textContent = 'Could not load the map data. Open this page from a web server, not as a file.';
+  }
+})();
+}
+</script>
+</body>
+</html>
