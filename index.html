@@ -189,6 +189,7 @@ dialog p{color:var(--mute);margin:8px 0}
  <p>The box shows the closest border you've found so far. A guess farther away than your best doesn't change it.</p>
  <p>Drag to spin the globe, scroll or pinch to zoom. Use the sort button to list guesses by order or by closeness.</p>
  <p>Only independent countries (UN members, plus Vatican and Palestine) can be guessed. Territories like Greenland or Puerto Rico appear on the map but aren't guessable.</p>
+ <p>Overseas territories (French Guiana, Greenland, Puerto Rico…) turn grey when you guess their country, but they don't count: only the country itself is measured.</p>
  <p>To challenge a friend, press Create puzzle, pick a country and send them the link or the code.</p>
  <div class="dlgbtns"><button class="pri" data-close>Got it</button></div>
 </dialog>
@@ -280,7 +281,7 @@ const fmt = km => settings.units==='mi' ? Math.round(km*KM_MI).toLocaleString()+
 /* ---------- colours ---------- */
 const ramp = d3.interpolateRgbBasis(['#6e0710','#c8261c','#f2783b','#fbc46a','#fdf0c4']);
 const heat = km => ramp(Math.pow(Math.min(km, 13000)/13000, 0.55));
-const GREEN = '#2fae66', LAND = '#ebe5d6', SEA = '#1f6f98';
+const TERR = '#a19c92', GREEN = '#2fae66', LAND = '#ebe5d6', SEA = '#1f6f98';
 
 /* ---------- state ---------- */
 let mode = 'home';          // home | create | play
@@ -307,6 +308,12 @@ const sizeObs = new ResizeObserver(size);
 sizeObs.observe(canvas);
 
 function colorOf(i){
+  const par = feats[i].par;
+  if(par >= 0){   // a territory: grey once its country is shown, but it never counts for distance
+    if(mode==='create') return par===createPick ? TERR : null;
+    if(!game) return null;
+    return (game.guesses.some(x=>x.i===par) || (game.gaveUp && par===game.target)) ? TERR : null;
+  }
   if(mode==='create') return i===createPick ? GREEN : null;
   if(!game) return null;
   if(game.gaveUp && i===game.target) return GREEN;
@@ -608,6 +615,7 @@ window.addEventListener('hashchange', route);
     lo = {all: topojson.feature(light, light.objects.countries), mesh: topojson.mesh(light, light.objects.countries), coast: topojson.mesh(light, light.objects.countries, (a,b)=>a===b)};
     neigh = topojson.neighbors(geoms);
     names = feats.map(f=>f.properties.name);
+    feats.forEach(f=>{ f.par = f.properties.p ? names.indexOf(f.properties.p) : -1 });
     feats.forEach((f,i)=>{
       f.ok = !!f.properties.c; f.norm = norm(names[i]); f.area = d3.geoArea(f);
       // centroid of the largest polygon, so France sits in France, not the Atlantic
