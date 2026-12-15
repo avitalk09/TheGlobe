@@ -178,8 +178,7 @@ dialog p{color:var(--mute);margin:8px 0}
 <dialog id="dSet">
  <h2>Settings</h2>
  <label class="tg"><span>Distance on every guess<small>Show each country's distance, not just the closest</small></span><input type="checkbox" class="sw2" id="sDist"></label>
- <label class="tg"><span>Names on the globe<small>Label the countries you guessed</small></span><input type="checkbox" class="sw2" id="sLabels"></label>
- <label class="tg"><span>Country borders<small>Draw the lines between countries</small></span><input type="checkbox" class="sw2" id="sBorders"></label>
+ <label class="tg"><span>Show all borders<small>Off: only the coastlines of the continents</small></span><input type="checkbox" class="sw2" id="sBorders"></label>
  <div class="tg"><span>Units</span><div class="seg"><button id="uKm">km</button><button id="uMi">miles</button></div></div>
  <div class="dlgbtns"><button class="pri" data-close>Done</button></div>
 </dialog>
@@ -214,7 +213,7 @@ const store = {
   get(k, d){ try{ const v = localStorage.getItem('bl.'+k); return v==null ? d : JSON.parse(v) }catch(e){ return d } },
   set(k, v){ try{ localStorage.setItem('bl.'+k, JSON.stringify(v)) }catch(e){} }
 };
-const settings = Object.assign({dist:false, labels:true, borders:true, units:'km', sort:'order'}, store.get('settings', {}));
+const settings = Object.assign({dist:false, borders:true, units:'km', sort:'order'}, store.get('settings', {}), {labels:false});
 
 let feats = [], names = [], neigh = [], pts = [], byNorm = new Map();
 const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/&/g,'and').replace(/[^a-z0-9]/g,'');
@@ -333,7 +332,7 @@ function draw(){
   const colored = [];
   feats.forEach((f,i)=>{ const c = colorOf(i); if(c) colored.push([i,c]) });
   for(const [i,c] of colored){ ctx.beginPath(); path(geo.all.features[i]); ctx.fillStyle=c; ctx.fill() }
-  if(settings.borders){ ctx.beginPath(); path(geo.mesh); ctx.strokeStyle='rgba(40,60,70,.45)'; ctx.lineWidth=.5; ctx.stroke() }
+  ctx.beginPath(); path(settings.borders ? geo.mesh : geo.coast); ctx.strokeStyle='rgba(40,60,70,.45)'; ctx.lineWidth=.5; ctx.stroke();
   // labels
   const center = [-rot[0], -rot[1]];
   ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign='center';
@@ -341,7 +340,7 @@ function draw(){
     const cen = feats[i].cen;
     if(d3.geoDistance(cen, center) > Math.PI/2 - 0.05) continue;
     const p = proj(cen); if(!p) continue;
-    if(settings.labels && mode==='play'){
+    if(settings.labels && mode==='play'){ // names on the globe: off for now
       let t = names[i];
       if(settings.dist && game){ const g = game.guesses.find(x=>x.i===i); if(g) t += ' · '+fmt(g.km) }
       const y = p[1] + 4;
@@ -574,12 +573,11 @@ $('wCopy').onclick = ()=>{
 
 // settings + dialogs
 function syncSettings(){
-  $('sDist').checked = settings.dist; $('sLabels').checked = settings.labels; $('sBorders').checked = settings.borders;
+  $('sDist').checked = settings.dist; $('sBorders').checked = settings.borders;
   $('uKm').classList.toggle('on', settings.units==='km'); $('uMi').classList.toggle('on', settings.units==='mi');
 }
 const applySet = ()=>{ store.set('settings', settings); syncSettings(); if(game) renderPlay(); else redraw() };
 $('sDist').onchange = e=>{ settings.dist = e.target.checked; applySet() };
-$('sLabels').onchange = e=>{ settings.labels = e.target.checked; applySet() };
 $('sBorders').onchange = e=>{ settings.borders = e.target.checked; applySet() };
 $('uKm').onclick = ()=>{ settings.units='km'; applySet() };
 $('uMi').onclick = ()=>{ settings.units='mi'; applySet() };
@@ -604,9 +602,10 @@ window.addEventListener('hashchange', route);
     const geoms = topo.objects.countries.geometries;
     const all = topojson.feature(topo, topo.objects.countries);
     feats = all.features;
-    hi = {all, mesh: topojson.mesh(topo, topo.objects.countries)};
+    const O = topo.objects.countries;
+    hi = {all, mesh: topojson.mesh(topo, O), coast: topojson.mesh(topo, O, (a,b)=>a===b)};
     const pre = topojson.presimplify(topo), light = topojson.simplify(pre, topojson.quantile(pre, 0.2));
-    lo = {all: topojson.feature(light, light.objects.countries), mesh: topojson.mesh(light, light.objects.countries)};
+    lo = {all: topojson.feature(light, light.objects.countries), mesh: topojson.mesh(light, light.objects.countries), coast: topojson.mesh(light, light.objects.countries, (a,b)=>a===b)};
     neigh = topojson.neighbors(geoms);
     names = feats.map(f=>f.properties.name);
     feats.forEach((f,i)=>{

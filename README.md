@@ -7,7 +7,7 @@ Live version: https://claude.ai/artifact/VcdC1mCW8LT394KD6wjy3d
 ## Features
 - Create a custom puzzle and share it as a link or a short code
 - Closest-border distance; guesses sortable by order or by closeness
-- Settings: distance on every guess, names on the globe, km or miles
+- Settings: distance on every guess, show all borders (or only coastlines), km or miles
 - Practice mode with a random country, give up, copy result
 - Only independent countries are guessable (UN members plus Vatican and Palestine)
 
@@ -25,6 +25,7 @@ Share links point to the live version (`SHARE_BASE` in `index.html`). Set it to 
 `countries.json` is built from [world-atlas](https://github.com/topojson/world-atlas) `countries-50m.json` (Natural Earth):
 
 ```sh
+npm i topojson-client@3.1.0
 curl -sLo c50.json https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json
 node scripts/build.js ./c50.json > step1.json      # rename and sort
 node scripts/build2.js step1.json > countries.json # merge areas, mark UN countries
