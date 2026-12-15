@@ -82,6 +82,7 @@ dialog p{color:var(--mute);margin:8px 0}
 .seg button.on{background:var(--acc);color:#1d1404}
 .dlgbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .squares{font-size:20px;letter-spacing:2px;overflow-wrap:anywhere}
+#tip{position:absolute;pointer-events:none;background:rgba(8,30,44,.92);color:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:14px;font-weight:600;white-space:nowrap;transform:translate(-50%,calc(-100% - 12px))}
 #loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
 .hide{display:none!important}
 @media(max-width:860px){
@@ -105,6 +106,7 @@ dialog p{color:var(--mute);margin:8px 0}
 <main>
  <section id="globeWrap" aria-label="Globe. Drag to spin, scroll or pinch to zoom.">
   <canvas id="globe"></canvas>
+  <div id="tip" class="hide"></div>
   <div id="loading">Loading the world…</div>
   <div class="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button></div>
  </section>
@@ -187,7 +189,7 @@ dialog p{color:var(--mute);margin:8px 0}
  <h2>How to play</h2>
  <p>There's a hidden country. Guess any country and it is coloured by how close its border is to the hidden one: pale yellow is far, deep red means it touches. The hidden country turns green.</p>
  <p>The box shows the closest border you've found so far. A guess farther away than your best doesn't change it.</p>
- <p>Drag to spin the globe, scroll or pinch to zoom. Use the sort button to list guesses by order or by closeness.</p>
+ <p>Drag to spin the globe, scroll or pinch to zoom. Point at (or tap) a guessed country to see its name. Use the sort button to list guesses by order or by closeness.</p>
  <p>Only independent countries (UN members, plus Vatican and Palestine) can be guessed. Territories like Greenland or Puerto Rico appear on the map but aren't guessable.</p>
  <p>Overseas territories (French Guiana, Greenland, Puerto Rico…) turn grey when you guess their country, but they don't count: only the country itself is measured.</p>
  <p>To challenge a friend, press Create puzzle, pick a country and send them the link or the code.</p>
@@ -295,7 +297,7 @@ const path = d3.geoPath(proj, ctx);
 const grat = d3.geoGraticule10();
 let W=0, H=0, base=1, zoomK=1, rot=[-10,-25,0], anim=null, idle=true;
 let hi = null, lo = null, moving = false, moveT = 0;   // {all, mesh} at full and reduced detail
-function motion(){ moving = true; clearTimeout(moveT); moveT = setTimeout(()=>{ moving = false; redraw() }, 160) }
+function motion(){ moving = true; $('tip').classList.add('hide'); clearTimeout(moveT); moveT = setTimeout(()=>{ moving = false; redraw() }, 160) }
 function size(){
   const r = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio||1);
   W = r.width; H = r.height;
@@ -340,6 +342,8 @@ function draw(){
   feats.forEach((f,i)=>{ const c = colorOf(i); if(c) colored.push([i,c]) });
   for(const [i,c] of colored){ ctx.beginPath(); path(geo.all.features[i]); ctx.fillStyle=c; ctx.fill() }
   ctx.beginPath(); path(settings.borders ? geo.mesh : geo.coast); ctx.strokeStyle='rgba(40,60,70,.45)'; ctx.lineWidth=.5; ctx.stroke();
+  // guessed countries always keep their outline, whatever the borders setting
+  if(colored.length){ ctx.beginPath(); for(const [i] of colored) path(geo.all.features[i]); ctx.strokeStyle='rgba(30,30,30,.6)'; ctx.lineWidth=.8; ctx.stroke() }
   // labels
   const center = [-rot[0], -rot[1]];
   ctx.font = '600 12px Inter, sans-serif'; ctx.textAlign='center';
@@ -376,6 +380,26 @@ const zoomer = d3.zoom().scaleExtent([0.8, 12])
 d3.select(canvas).call(zoomer).on('dblclick.zoom', null);
 $('zIn').onclick = ()=> d3.select(canvas).transition().duration(250).call(zoomer.scaleBy, 1.6);
 $('zOut').onclick = ()=> d3.select(canvas).transition().duration(250).call(zoomer.scaleBy, 1/1.6);
+
+// name of a guessed country under the pointer (hover with a mouse, tap on touch)
+const tip = $('tip');
+function hideTip(){ tip.classList.add('hide') }
+function tipAt(e){
+  if(!feats.length || moving) return hideTip();
+  const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const ll = proj.invert([x, y]);
+  if(!ll || d3.geoDistance(ll, [-rot[0], -rot[1]]) > Math.PI/2) return hideTip();
+  let hit = -1;
+  feats.forEach((f,i)=>{ if(hit<0 && colorOf(i) && d3.geoContains(f, ll)) hit = i });
+  if(hit < 0) return hideTip();
+  let t = names[hit];
+  if(feats[hit].par >= 0) t += ' (' + names[feats[hit].par] + ')';
+  else if(settings.dist && game && mode==='play'){ const g = game.guesses.find(q=>q.i===hit); if(g && g.i!==game.target) t += ' · ' + fmt(g.km) }
+  tip.textContent = t; tip.style.left = x+'px'; tip.style.top = y+'px'; tip.classList.remove('hide');
+}
+canvas.addEventListener('pointermove', e=>{ if(e.pointerType==='mouse') tipAt(e) });
+canvas.addEventListener('pointerleave', hideTip);
+canvas.addEventListener('click', tipAt);
 
 function stopAnim(){ if(anim){ anim.stop(); anim=null } }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
