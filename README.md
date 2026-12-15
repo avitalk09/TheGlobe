@@ -10,6 +10,7 @@ Play it: https://avitalk09.github.io/TheGlobe/
 - Settings: distance on every guess, show all borders (or only coastlines), km or miles
 - Practice mode with a random country, give up, copy result
 - Only independent countries are guessable (UN members plus Vatican and Palestine)
+- English and French: switch with the button at the top; search understands both languages
 
 ## Run locally
 The page loads `countries.json` with `fetch`, so serve the folder instead of opening the file directly:
