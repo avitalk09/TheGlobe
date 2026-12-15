@@ -2,7 +2,7 @@
 
 A country-guessing game on a spinnable globe. One player picks a hidden country and shares a link or a code. The other player guesses countries, and each guess is coloured by its border distance to the hidden one: pale yellow is far, deep red is touching, and green is the answer.
 
-Live version: https://claude.ai/artifact/VcdC1mCW8LT394KD6wjy3d
+Play it: https://avitalk09.github.io/TheGlobe/
 
 ## Features
 - Create a custom puzzle and share it as a link or a short code
